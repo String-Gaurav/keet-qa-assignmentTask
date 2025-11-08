@@ -1,0 +1,58 @@
+{
+  "name": "keet-automation-framework",
+  "version": "1.0.0",
+  "description": "Mobile automation framework for Keet app using Appium, WebDriverIO and TypeScript",
+  "main": "index.js",
+  "scripts": {
+    "test": "wdio run wdio.conf.ts",
+    "test:local": "TEST_ENV=local wdio run wdio.conf.ts",
+    "test:browserstack": "TEST_ENV=browserstack wdio run wdio.conf.ts",
+    "test:saucelabs": "TEST_ENV=saucelabs wdio run wdio.conf.ts",
+    "test:ios": "TEST_ENV=local PLATFORM=ios wdio run wdio.conf.ts",
+    "test:android": "TEST_ENV=local PLATFORM=android wdio run wdio.conf.ts",
+    "test:parallel": "wdio run wdio.conf.ts --parallel",
+    "allure:generate": "allure generate reports/allure-results --clean -o reports/allure-report",
+    "allure:open": "allure open reports/allure-report",
+    "report": "npm run allure:generate && npm run allure:open",
+    "report:generate": "allure generate reports/allure-results --clean -o reports/allure-report",
+    "lint": "eslint src --ext .ts",
+    "lint:fix": "eslint src --ext .ts --fix",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "type-check": "tsc --noEmit",
+    "inspect:ui": "node scripts/inspect-ui.js",
+    "inspect:app": "ts-node scripts/get-page-source.ts"
+  },
+  "keywords": [
+    "appium",
+    "webdriverio",
+    "typescript",
+    "mobile-automation",
+    "testing"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.10.0",
+    "@typescript-eslint/eslint-plugin": "^6.15.0",
+    "@typescript-eslint/parser": "^6.15.0",
+    "@wdio/allure-reporter": "^8.43.0",
+    "@wdio/browserstack-service": "^8.24.0",
+    "@wdio/cli": "^8.24.0",
+    "@wdio/local-runner": "^8.24.0",
+    "@wdio/mocha-framework": "^8.24.0",
+    "@wdio/sauce-service": "^8.24.0",
+    "@wdio/spec-reporter": "^8.24.0",
+    "allure-commandline": "^2.34.1",
+    "eslint": "^8.56.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.1.2",
+    "md-to-pdf": "^5.2.4",
+    "prettier": "^3.1.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {
+    "webdriverio": "^8.24.0"
+  }
+}

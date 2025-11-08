@@ -1,0 +1,16 @@
+node_modules/
+dist/
+reports/
+*.log
+.DS_Store
+.env
+*.app
+*.apk
+*.ipa
+.vscode/
+.idea/
+coverage/
+*.tsbuildinfo
+*.pdf
+apps/
+

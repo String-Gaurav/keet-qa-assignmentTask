@@ -1,0 +1,130 @@
+import { AppDataManager } from './appDataManager';
+import { IOSAppDataManager } from './iosAppDataManager';
+
+/**
+ * Platform-agnostic App Manager
+ * Automatically delegates to Android or iOS manager based on platform
+ */
+export class PlatformAppManager {
+  private static get platform(): string {
+    return process.env.PLATFORM?.toLowerCase() || 'android';
+  }
+
+  private static get isIOS(): boolean {
+    return this.platform === 'ios';
+  }
+
+  private static get isAndroid(): boolean {
+    return this.platform === 'android';
+  }
+
+  /**
+   * Reset app to clean state
+   */
+  static async resetApp(): Promise<void> {
+    if (this.isIOS) {
+      await IOSAppDataManager.resetApp();
+    } else {
+      await AppDataManager.resetApp();
+    }
+  }
+
+  /**
+   * Terminate the app
+   */
+  static async terminateApp(): Promise<void> {
+    if (this.isIOS) {
+      await IOSAppDataManager.terminateApp();
+    } else {
+      await AppDataManager.terminateApp();
+    }
+  }
+
+  /**
+   * Install the app
+   */
+  static async installApp(): Promise<void> {
+    if (this.isIOS) {
+      await IOSAppDataManager.installApp();
+    } else {
+      await AppDataManager.installApp();
+    }
+  }
+
+  /**
+   * Activate/launch the app
+   */
+  static async activateApp(): Promise<void> {
+    if (this.isIOS) {
+      await IOSAppDataManager.activateApp();
+    } else {
+      await AppDataManager.activateApp();
+    }
+  }
+
+  /**
+   * Fast reinstall
+   */
+  static async fastReinstallApp(): Promise<void> {
+    if (this.isIOS) {
+      await IOSAppDataManager.fastReinstallApp();
+    } else {
+      await AppDataManager.fastReinstallApp();
+    }
+  }
+
+  /**
+   * Check if app is installed
+   */
+  static async isAppInstalled(): Promise<boolean> {
+    if (this.isIOS) {
+      return await IOSAppDataManager.isAppInstalled();
+    } else {
+      return await AppDataManager.isAppInstalled();
+    }
+  }
+
+  /**
+   * Background app
+   */
+  static async backgroundApp(duration: number = 5): Promise<void> {
+    if (this.isIOS) {
+      await IOSAppDataManager.backgroundApp(duration);
+    } else {
+      // Android doesn't have a direct background API, use home button
+      await AppDataManager.terminateApp();
+      await new Promise(resolve => setTimeout(resolve, duration * 1000));
+      await AppDataManager.activateApp();
+    }
+  }
+
+  /**
+   * Take screenshot
+   */
+  static async takeScreenshot(filename: string): Promise<void> {
+    if (this.isIOS) {
+      await IOSAppDataManager.takeScreenshot(filename);
+    } else {
+      await AppDataManager.takeScreenshot(filename);
+    }
+  }
+
+  /**
+   * Reset app with retry logic
+   */
+  static async resetAppWithRetry(maxRetries: number = 3): Promise<void> {
+    if (this.isIOS) {
+      await IOSAppDataManager.resetAppWithRetry(maxRetries);
+    } else {
+      await AppDataManager.resetAppWithRetry(maxRetries);
+    }
+  }
+
+  /**
+   * Get platform name
+   */
+  static getPlatform(): string {
+    return this.platform;
+  }
+}
+

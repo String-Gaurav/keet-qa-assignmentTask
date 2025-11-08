@@ -1,0 +1,213 @@
+import { browser } from '@wdio/globals';
+import { execSync } from 'child_process';
+
+/**
+ * iOS App Data Manager
+ * Handles app state management for iOS platform
+ */
+export class IOSAppDataManager {
+  private static readonly APP_BUNDLE_ID = 'io.keet.app';
+  private static readonly APP_PATH = process.env.IOS_APP_PATH || './apps/Keet.app';
+
+  /**
+   * Reset app to clean state (iOS)
+   * Uninstalls and reinstalls the app
+   */
+  static async resetApp(): Promise<void> {
+    try {
+      console.log('[RESET] Resetting iOS app...');
+      
+      // Terminate app if running
+      await this.terminateApp();
+      
+      // Remove app
+      await this.removeApp();
+      
+      // Install app
+      await this.installApp();
+      
+      console.log('[SUCCESS] iOS app reset complete');
+    } catch (error: any) {
+      console.error(`[ERROR] Error resetting iOS app: ${error?.message || error}`);
+      throw error;
+    }
+  }
+
+  /**
+   * Terminate the app
+   */
+  static async terminateApp(): Promise<void> {
+    try {
+      console.log('[STOP] Terminating iOS app...');
+      await browser.terminateApp(this.APP_BUNDLE_ID);
+      await browser.pause(1000);
+    } catch (error: any) {
+      console.log(`[WARNING]  Could not terminate app: ${error?.message || ''}`);
+    }
+  }
+
+  /**
+   * Remove/uninstall the app
+   */
+  static async removeApp(): Promise<void> {
+    try {
+      console.log('[REMOVE]  Removing iOS app...');
+      await browser.removeApp(this.APP_BUNDLE_ID);
+      await browser.pause(1000);
+    } catch (error: any) {
+      console.log(`[WARNING]  Could not remove app: ${error?.message || ''}`);
+    }
+  }
+
+  /**
+   * Install the app
+   */
+  static async installApp(): Promise<void> {
+    try {
+      console.log('[INSTALL] Installing iOS app...');
+      await browser.installApp(this.APP_PATH);
+      await browser.pause(2000);
+    } catch (error: any) {
+      console.error(`[ERROR] Could not install app: ${error?.message || ''}`);
+      throw error;
+    }
+  }
+
+  /**
+   * Activate/launch the app
+   */
+  static async activateApp(): Promise<void> {
+    try {
+      console.log('[LAUNCH] Activating iOS app...');
+      await browser.activateApp(this.APP_BUNDLE_ID);
+      await browser.pause(3000); // Wait for app to fully load
+    } catch (error: any) {
+      console.error(`[ERROR] Could not activate app: ${error?.message || ''}`);
+      throw error;
+    }
+  }
+
+  /**
+   * Fast reinstall - removes and installs app
+   */
+  static async fastReinstallApp(): Promise<void> {
+    try {
+      console.log('⚡ Fast reinstalling iOS app...');
+      await this.removeApp();
+      await this.installApp();
+      await this.activateApp();
+    } catch (error: any) {
+      console.error(`[ERROR] Fast reinstall failed: ${error?.message || ''}`);
+      throw error;
+    }
+  }
+
+  /**
+   * Check if app is installed
+   */
+  static async isAppInstalled(): Promise<boolean> {
+    try {
+      const installed = await browser.isAppInstalled(this.APP_BUNDLE_ID);
+      return installed;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /**
+   * Get app state
+   * Returns: 0 = not installed, 1 = not running, 2 = running in background, 3 = running in background (suspended), 4 = running in foreground
+   */
+  static async getAppState(): Promise<number> {
+    try {
+      const state = await browser.queryAppState(this.APP_BUNDLE_ID);
+      return state;
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  /**
+   * Clear app data using xcrun simctl (simulator only)
+   * Note: This only works for simulators, not real devices
+   */
+  static async clearAppData(): Promise<void> {
+    try {
+      const deviceUDID = process.env.IOS_DEVICE_UDID || process.env.UDID;
+      
+      if (!deviceUDID) {
+        console.log('[WARNING]  No device UDID provided, skipping data clear');
+        return;
+      }
+
+      console.log('[CLEAN] Clearing iOS app data...');
+      
+      // This only works for simulators
+      const command = `xcrun simctl privacy ${deviceUDID} reset all ${this.APP_BUNDLE_ID}`;
+      execSync(command, { stdio: 'ignore' });
+      
+      await browser.pause(1000);
+      console.log('[SUCCESS] App data cleared');
+    } catch (error: any) {
+      console.log(`[WARNING]  Could not clear app data (may be real device): ${error?.message || ''}`);
+      // Not a critical error, continue
+    }
+  }
+
+  /**
+   * Background app for specified duration
+   */
+  static async backgroundApp(duration: number = 5): Promise<void> {
+    try {
+      console.log(`[BACKGROUND] Backgrounding app for ${duration} seconds...`);
+      await browser.background(duration);
+    } catch (error: any) {
+      console.log(`[WARNING]  Could not background app: ${error?.message || ''}`);
+    }
+  }
+
+  /**
+   * Get device logs (simulator only)
+   */
+  static async getDeviceLogs(): Promise<string> {
+    try {
+      const logs = await browser.execute('mobile: getDeviceLog', { logType: 'syslog' });
+      return logs as string;
+    } catch (error: any) {
+      console.log(`[WARNING]  Could not get device logs: ${error?.message || ''}`);
+      return '';
+    }
+  }
+
+  /**
+   * Take screenshot
+   */
+  static async takeScreenshot(filename: string): Promise<void> {
+    try {
+      await browser.saveScreenshot(filename);
+      console.log(`[SCREENSHOT] Screenshot saved: ${filename}`);
+    } catch (error: any) {
+      console.log(`[WARNING]  Could not save screenshot: ${error?.message || ''}`);
+    }
+  }
+
+  /**
+   * Reset app with retry logic
+   */
+  static async resetAppWithRetry(maxRetries: number = 3): Promise<void> {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        console.log(`[RESET] Reset attempt ${attempt}/${maxRetries}...`);
+        await this.resetApp();
+        return;
+      } catch (error: any) {
+        console.log(`[WARNING]  Reset attempt ${attempt} failed: ${error?.message || ''}`);
+        if (attempt === maxRetries) {
+          throw new Error(`Failed to reset app after ${maxRetries} attempts`);
+        }
+        await browser.pause(2000);
+      }
+    }
+  }
+}
+
